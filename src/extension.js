@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
-import {PipWindowManager} from './windowManager.js';
+import {PipWindowManager} from './windows.js';
 
 export default class PipCorner extends Extension {
     enable() {

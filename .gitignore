@@ -1,3 +1,4 @@
-.build/
-dist/
-schemas/gschemas.compiled
+/.build/
+/dist/
+/.openidea/
+/schemas/gschemas.compiled

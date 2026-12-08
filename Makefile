@@ -1,27 +1,26 @@
 UUID := pip-corner@v9eq.github.io
 STAGE := $(CURDIR)/.build/extension
-EXTRA_JS := $(filter-out extension.js prefs.js,$(notdir $(wildcard src/*.js)))
+BUNDLE := dist/$(UUID).shell-extension.zip
 
 .PHONY: all check pack install clean
 
 all: pack
 
 check:
-	@for file in src/*.js; do node --input-type=module --check < "$$file" || exit; done
-	@if test -d schemas; then glib-compile-schemas --strict --dry-run schemas; fi
-	git diff --check
+	@set -e; for file in src/*.js; do node --input-type=module --check < "$$file"; done
+	node -e 'if (require("./src/metadata.json").uuid !== "$(UUID)") process.exit(1)'
+	glib-compile-schemas --strict --dry-run schemas
 
 pack: check
 	rm -rf "$(STAGE)"
 	mkdir -p "$(STAGE)" dist
-	cp src/*.js src/metadata.json LICENSE "$(STAGE)/"
-	@if test -d schemas; then mkdir -p "$(STAGE)/schemas"; cp schemas/*.gschema.xml "$(STAGE)/schemas/"; fi
+	cp -R src/. schemas LICENSE "$(STAGE)/"
 	gnome-extensions pack --force --out-dir=dist \
-		$(if $(wildcard schemas/*.gschema.xml),--schema=schemas/$(notdir $(wildcard schemas/*.gschema.xml))) \
-		$(addprefix --extra-source=,$(EXTRA_JS)) --extra-source=LICENSE "$(STAGE)"
+		--extra-source=geometry.js --extra-source=matching.js --extra-source=windows.js \
+		--extra-source=LICENSE "$(STAGE)"
 
 install: pack
-	gnome-extensions install --force dist/$(UUID).shell-extension.zip
+	gnome-extensions install --force "$(BUNDLE)"
 	@echo 'Log out and back in, then run: gnome-extensions enable $(UUID)'
 
 clean:
