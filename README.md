@@ -33,6 +33,12 @@ Open preferences with `gnome-extensions prefs pip-corner@v9eq.github.io`.
 | **Size mode** | Keep the browser size, request a fixed size (560 × 315 by default), or size PiP as a percentage of the work area. |
 | **Window detection** | Add an exact PiP title or browser app ID / WM class. By default, only the English title `Picture in picture` is recognized. |
 
+## Tests
+
+Run `make test` for geometry and window-matching checks (requires GJS).
+Run `make test-shell` for an isolated Wayland smoke test (requires
+`gnome-shell-test-tool`, GTK 4, and `dbus-run-session`; no Chromium needed).
+
 ## Removal
 
 ```sh
