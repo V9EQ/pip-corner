@@ -62,12 +62,12 @@
     <key name="custom-title" type="s">
       <default>''</default>
       <summary>Additional exact PiP window title</summary>
-      <description>English Picture in picture is always recognized. Add a title used by your browser here. Matching ignores case and surrounding whitespace.</description>
+      <description>English and Russian PiP titles are recognized by default. Add an exact title used by your browser for other languages. Matching ignores case and surrounding whitespace.</description>
     </key>
     <key name="custom-browser-id" type="s">
       <default>''</default>
       <summary>Additional exact browser app ID or WM class</summary>
-      <description>Chromium and Google Chrome are recognized by default. This field extends the browser allowlist; the PiP title must still match.</description>
+      <description>Firefox, Chromium and Google Chrome are recognized by default. This field extends the browser allowlist; the PiP title must still match.</description>
     </key>
   </schema>
 </schemalist>

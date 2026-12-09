@@ -38,7 +38,7 @@ export default class PipCornerPreferences extends ExtensionPreferences {
 
         const sizing = new Adw.PreferencesGroup({
             title: 'Size',
-            description: 'Requested dimensions include the window frame. Chromium may enforce its own minimum, maximum or aspect ratio.',
+            description: 'Requested dimensions include the window frame. The browser may enforce its own minimum, maximum or aspect ratio.',
         });
         page.add(sizing);
         this._addChoice(window, settings, sizing, 'size-mode', 'Size mode', [
@@ -70,7 +70,7 @@ export default class PipCornerPreferences extends ExtensionPreferences {
 
         const detection = new Adw.PreferencesGroup({
             title: 'Window detection',
-            description: 'English “Picture in picture” is recognized automatically. Optional fields extend the defaults; both browser and title must match.',
+            description: 'The built-in list includes English and Russian PiP titles. For other languages or browser builds, add an exact title or app ID below. Both browser and title must match.',
         });
         page.add(detection);
         for (const [key, title] of [

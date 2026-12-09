@@ -28,7 +28,8 @@ status=0
 timeout -k 3s 30s dbus-run-session --config-file "$runtime/bus.conf" -- sh -c '
     export DBUS_SYSTEM_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS"
     exec gnome-shell-test-tool --headless --disable-animations --extension "$1" \
-        --extra-filter=org.chromium.Chromium --extra-filter=org.example.Other "$2"
+        --extra-filter=org.chromium.Chromium --extra-filter=org.mozilla.firefox \
+        --extra-filter=org.example.Other "$2"
 ' sh "$1" "$2" > "$runtime/shell.log" 2>&1 || status=$?
 if [ "$status" -ne 0 ]; then
     cat "$runtime/shell.log" >&2

@@ -8,9 +8,12 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {assert, waitFor} from './helpers.js';
 
 const UUID = 'pip-corner@v9eq.github.io';
-const BROWSER = 'org.chromium.Chromium';
+const CHROMIUM = 'org.chromium.Chromium';
+const FIREFOX = 'org.mozilla.firefox';
 const OTHER = 'org.example.Other';
-const PIP_TITLE = 'Picture in picture';
+const CHROMIUM_TITLE = 'Picture in picture';
+const FIREFOX_TITLE = 'Picture-in-Picture';
+const FIREFOX_TAB = 'Picture-in-Picture — Mozilla Firefox';
 const NORMAL_TITLE = 'Ordinary browser window';
 
 function findWindow(appId, title) {
@@ -37,17 +40,23 @@ export async function run() {
     const clients = new Set();
 
     try {
-        clients.add(launch(BROWSER, PIP_TITLE, NORMAL_TITLE));
-        const otherClient = launch(OTHER, PIP_TITLE);
+        clients.add(launch(CHROMIUM, CHROMIUM_TITLE, NORMAL_TITLE));
+        clients.add(launch(FIREFOX, FIREFOX_TITLE, FIREFOX_TAB));
+        const otherClient = launch(OTHER, FIREFOX_TITLE);
         clients.add(otherClient);
-        await waitFor(() => findWindow(BROWSER, PIP_TITLE) && findWindow(BROWSER, NORMAL_TITLE) &&
-            findWindow(OTHER, PIP_TITLE), 'all three Wayland windows mapped');
-        const pip = findWindow(BROWSER, PIP_TITLE);
-        const normal = findWindow(BROWSER, NORMAL_TITLE);
-        const other = findWindow(OTHER, PIP_TITLE);
-        assert(pip.get_client_type() === Meta.WindowClientType.WAYLAND, 'Expected a native Wayland window');
-        await waitFor(() => pip.is_above() && atCorner(pip, 'bottom-right', 560, 315), 'default PiP layout');
-        assert(!normal.is_above(), 'A regular Chromium window must not be managed');
+        await waitFor(() => findWindow(CHROMIUM, CHROMIUM_TITLE) && findWindow(CHROMIUM, NORMAL_TITLE) &&
+            findWindow(FIREFOX, FIREFOX_TITLE) && findWindow(FIREFOX, FIREFOX_TAB) &&
+            findWindow(OTHER, FIREFOX_TITLE), 'all test windows mapped');
+        const pips = [findWindow(CHROMIUM, CHROMIUM_TITLE), findWindow(FIREFOX, FIREFOX_TITLE)];
+        const normal = findWindow(CHROMIUM, NORMAL_TITLE);
+        const tab = findWindow(FIREFOX, FIREFOX_TAB);
+        const other = findWindow(OTHER, FIREFOX_TITLE);
+        const pipsAreAbove = () => pips.every(window => window.is_above());
+        assert(pips.every(window => window.get_client_type() === Meta.WindowClientType.WAYLAND),
+            'Expected native Wayland windows');
+        await waitFor(() => pipsAreAbove() && pips.every(window => atCorner(window, 'bottom-right', 560, 315)),
+            'default Chromium and Firefox PiP layout');
+        assert(!normal.is_above() && !tab.is_above(), 'Regular browser windows must not be managed');
         assert(!other.is_above(), 'The PiP title alone must not match');
 
         assert(settings.set_string('custom-browser-id', OTHER), 'Could not save additional browser ID');
@@ -57,27 +66,29 @@ export async function run() {
 
         assert(settings.set_string('corner', 'top-left'), 'Could not save new corner');
         assert(settings.set_string('size-mode', 'relative'), 'Could not save relative size mode');
-        const area = pip.get_work_area_for_monitor(pip.get_monitor());
+        const area = normal.get_work_area_for_monitor(normal.get_monitor());
         const width = Math.round(area.width / 4);
         const height = Math.round(area.height / 4);
-        await waitFor(() => atCorner(pip, 'top-left', width, height), 'live corner and size changes');
+        const hasUpdatedLayout = window => atCorner(window, 'top-left', width, height);
+        await waitFor(() => pips.every(hasUpdatedLayout), 'live corner and size changes');
 
         otherClient.force_exit();
-        await waitFor(() => !findWindow(OTHER, PIP_TITLE), 'client window closed');
+        await waitFor(() => !findWindow(OTHER, FIREFOX_TITLE), 'client window closed');
         clients.delete(otherClient);
         const manager = extension._manager;
         assert(!manager._windows.has(other), 'Closed windows must not remain tracked');
 
         normal.make_above();
         assert(settings.set_string('custom-title', NORMAL_TITLE), 'Could not save the additional title');
-        await waitFor(() => atCorner(normal, 'top-left', width, height), 'matching the additional title');
+        await waitFor(() => hasUpdatedLayout(normal), 'matching the additional title');
         for (let i = 0; i < 3; i++) {
             assert(extensions.disableExtension(UUID), 'Could not disable extension');
             await waitFor(() => !extension._manager, 'extension disabled');
-            assert(!pip.is_above() && normal.is_above(), 'Disable must restore each original stacking flag');
-            assert(atCorner(pip, 'top-left', width, height), 'Disable must leave geometry unchanged');
+            assert(pips.every(window => !window.is_above()) && normal.is_above(),
+                'Disable must restore each original stacking flag');
+            assert(pips.every(hasUpdatedLayout), 'Disable must leave geometry unchanged');
             assert(extensions.enableExtension(UUID), 'Could not re-enable extension');
-            await waitFor(() => extension._manager && pip.is_above(), 'readopt the existing PiP window');
+            await waitFor(() => extension._manager && pipsAreAbove(), 'readopt the existing PiP windows');
         }
     } finally {
         if (extension._manager)
